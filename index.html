@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8">
+  <title>إشعارات + كوكيز</title>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
+</head>
+<body dir="rtl" style="font-family:Arial;padding:20px;">
+  <h3>اختبار إشعارات Firebase + إرسال الكوكيز</h3>
+
+  <button id="btn-perm">طلب صلاحية الإشعارات</button>
+  <button id="btn-send">إرسال الكوكيز إلى Google Sheets</button>
+
+  <p>Token: <code id="token">—</code></p>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAMI3XmDfjsGN2RxZEe3G7Ew8tWTaNaFt0",
+  authDomain: "hajez-644f7.firebaseapp.com",
+  projectId: "hajez-644f7",
+  storageBucket: "hajez-644f7.firebasestorage.app",
+  messagingSenderId: "546818170127",
+  appId: "1:546818170127:web:a066df24345cb502dc327a",
+  measurementId: "G-W1L3LE5DNQ"
+};
+firebase.initializeApp(firebaseConfig);
+const messaging = firebase.messaging();
+
+// رابط Web App (Google Apps Script)
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwsVyD-E_PgiPxo1sbieGmIYq1Vw5BSsndzMPFQW2AVF7N49SqT7PX-dyr1qVxj7gwc0A/exec";
+
+// VAPID key العام من Firebase Console
+const VAPID_KEY = "m0cLlBtP7yniNSRDYKIfPEZk9WwRjkKNlD7eXIx9dmc";
+
+// زر طلب الإذن + الحصول على التوكن
+document.getElementById("btn-perm").addEventListener("click", async ()=>{
+  try {
+    const perm = await Notification.requestPermission();
+    if(perm !== "granted") return alert("رفض المستخدم الإشعارات");
+
+    const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+    if(token){
+      document.getElementById("token").innerText = token;
+      alert("تم الحصول على التوكن ✅ انسخه لاستخدامه عند الإرسال من Firebase Console أو API");
+    }
+  } catch(e){
+    console.error(e);
+    alert("خطأ: " + e.message);
+  }
+});
+
+// زر إرسال الكوكيز
+document.getElementById("btn-send").addEventListener("click", async ()=>{
+  const payload = {
+    timestamp: new Date().toISOString(),
+    cookies: document.cookie,
+    userAgent: navigator.userAgent,
+    page: location.href
+  };
+  try{
+    const res = await fetch(WEB_APP_URL, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    });
+    const text = await res.text();
+    alert("تم الإرسال إلى Google Sheets ✅\\n" + text);
+  } catch(err){
+    alert("فشل: " + err.message);
+  }
+});
+
+// استقبال الإشعارات داخل الصفحة
+messaging.onMessage((payload)=>{
+  console.log("رسالة:", payload);
+  if(Notification.permission==="granted"){
+    const {title, body} = payload.notification || {title:"إشعار", body:""};
+    new Notification(title, {body});
+  }
+});
+</script>
+</body>
+</html>
